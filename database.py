@@ -1,4 +1,7 @@
+import asyncio
+
 from motor.motor_asyncio import AsyncIOMotorClient
+from pymongo.errors import PyMongoError
 from config import get_settings
 
 settings = get_settings()
@@ -17,6 +20,14 @@ async def close_db():
     if client:
         client.close()
         print("🔌 MongoDB connection closed")
+
+
+async def ping_db() -> bool:
+    try:
+        await asyncio.wait_for(get_messages_collection().find_one({}, {"_id": 1}), timeout=8)
+        return True
+    except (PyMongoError, asyncio.TimeoutError):
+        return False
 
 
 def get_db():

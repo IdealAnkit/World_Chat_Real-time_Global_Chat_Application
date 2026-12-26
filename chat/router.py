@@ -15,6 +15,9 @@ from models import MessageEdit
 
 router = APIRouter(tags=["chat"])
 
+MAX_NAME_LENGTH = 30
+MAX_MESSAGE_LENGTH = 2000
+
 
 def _msg_out(doc: dict) -> dict:
     return {
@@ -125,8 +128,9 @@ async def websocket_endpoint(
             role = payload.get("role", "user")
             user_id = payload.get("sub")
 
-    if guest_name:
-        username = guest_name
+    # A guest name only applies to guests, so it can't replace a logged-in user's name.
+    if guest_name and role == "guest":
+        username = guest_name.strip()[:MAX_NAME_LENGTH] or username
 
     await manager.connect(websocket, client_id, username, role)
 
@@ -148,7 +152,7 @@ async def websocket_endpoint(
             msg_type = payload_ws.get("type")
 
             if msg_type == "message":
-                text = payload_ws.get("message", "").strip()
+                text = str(payload_ws.get("message", "")).strip()[:MAX_MESSAGE_LENGTH]
                 if not text:
                     continue
                 filtered = filter_message(text)
